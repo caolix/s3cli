@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"bufio"
@@ -12,8 +12,10 @@ import (
 )
 
 const (
-	defaultConfigPath = "s3cli.conf"
-	configFlag        = "config"
+	// DefaultPath 是当前工作目录中的默认配置文件。
+	DefaultPath = "s3cli.conf"
+	// PathFlag 是用于指定配置文件的全局选项。
+	PathFlag = "config"
 )
 
 // s3ConfigFlags 将 rclone 的 S3 配置名称对应到现有命令行选项。
@@ -25,12 +27,12 @@ var s3ConfigFlags = map[string]string{
 	"v2_auth":           "v2sign",
 }
 
-// loadConfig 从配置文件读取全局选项，并保留命令行显式指定的值。
-func loadConfig(root *cobra.Command, path string) error {
+// Load 从配置文件读取全局选项，并保留命令行显式指定的值。
+func Load(root *cobra.Command, path string) error {
 	flags := root.PersistentFlags()
 	file, err := os.Open(path)
 	if err != nil {
-		if !flags.Changed(configFlag) && errors.Is(err, os.ErrNotExist) {
+		if !flags.Changed(PathFlag) && errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
 		return fmt.Errorf("open config: %w", err)
@@ -54,7 +56,7 @@ func loadConfig(root *cobra.Command, path string) error {
 			name = alias
 		}
 		flag := flags.Lookup(name)
-		if flag == nil || key == configFlag || flag.Value.Type() == "stringArray" {
+		if flag == nil || key == PathFlag || flag.Value.Type() == "stringArray" {
 			return fmt.Errorf("%s:%d: unsupported config option %q", path, line, key)
 		}
 		if _, duplicate := seen[name]; duplicate {

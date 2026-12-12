@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -164,6 +164,7 @@ func Test_listObjectVersions(t *testing.T) {
 }
 
 func Test_getObject(t *testing.T) {
+	t.Chdir(t.TempDir())
 	err := s3cliTest.getObject(context.Background(), testBucketName, testObjectKey, "", "")
 	if err != nil {
 		t.Errorf("getObject failed: %s", err)

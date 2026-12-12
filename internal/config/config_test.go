@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"os"
@@ -13,7 +13,7 @@ import (
 func TestConfigPrecedence(t *testing.T) {
 	t.Chdir(t.TempDir())
 	contents := "# connection\nendpoint = https://s3.example.test\nretry=7\ninsecure=true\nsession_token=abc==\naccess_key_id=example\nsecret_access_key=placeholder\nforce_path_style=false\nv2_auth=true\n"
-	if err := os.WriteFile(defaultConfigPath, []byte(contents), 0600); err != nil {
+	if err := os.WriteFile(DefaultPath, []byte(contents), 0600); err != nil {
 		t.Fatal(err)
 	}
 	root := newConfigTestCommand()
@@ -47,14 +47,14 @@ func TestConfigPath(t *testing.T) {
 	}{
 		{name: "default file absent", args: []string{"list"}, want: "0"},
 		{name: "explicit file", args: []string{"list", "--config", custom}, want: "3"},
-		{name: "explicit default file absent", args: []string{"--config", defaultConfigPath, "list"}, bad: true},
+		{name: "explicit default file absent", args: []string{"--config", DefaultPath, "list"}, bad: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := newConfigTestCommand()
 			root.SetArgs(tc.args)
 			err := root.Execute()
 			if tc.bad {
-				if err == nil || !strings.Contains(err.Error(), defaultConfigPath) {
+				if err == nil || !strings.Contains(err.Error(), DefaultPath) {
 					t.Fatalf("expected missing config error, got %v", err)
 				}
 				return
@@ -72,7 +72,7 @@ func TestConfigPath(t *testing.T) {
 // newConfigTestCommand 构建带子命令的测试入口，并运行实际的配置读取逻辑。
 func newConfigTestCommand() *cobra.Command {
 	root := &cobra.Command{Use: "s3cli", SilenceErrors: true, SilenceUsage: true}
-	path := root.PersistentFlags().String(configFlag, defaultConfigPath, "")
+	path := root.PersistentFlags().String(PathFlag, DefaultPath, "")
 	root.PersistentFlags().StringP("endpoint", "e", "", "")
 	root.PersistentFlags().Int("retry", 0, "")
 	root.PersistentFlags().Bool("insecure", false, "")
@@ -82,7 +82,7 @@ func newConfigTestCommand() *cobra.Command {
 	root.PersistentFlags().Bool("vhost-style", false, "")
 	root.PersistentFlags().Bool("v2sign", false, "")
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
-		return loadConfig(cmd.Root(), *path)
+		return Load(cmd.Root(), *path)
 	}
 	root.AddCommand(&cobra.Command{Use: "list", Run: func(*cobra.Command, []string) {}})
 	return root

@@ -3,6 +3,15 @@
 s3cli is a command-line tool for AWS S3 compatible storage service.  
 It is based on [aws-sdk-go](https://github.com/aws/aws-sdk-go)
 
+## Build
+
+Run `make` or `CGO_ENABLED=0 go build -o s3cli ./cmd/s3cli` from the repository root. The Makefile disables CGO for default builds, release packages, and the Docker binary.
+Run the CLI from source with `go run ./cmd/s3cli --help`.
+
+- `cmd/s3cli` contains the executable entry point.
+- `internal/cli` contains the commands, S3 client, and request handling.
+- `internal/config` contains the configuration file loader.
+
 ## Configuration
 
 Commands read `s3cli.conf` from the current working directory when present.
@@ -34,6 +43,32 @@ Explicit flags override file values. The existing environment and AWS SDK
 fallbacks still apply when the corresponding settings are unset. Prefer an
 AWS profile or environment variables for credentials. If you store keys in
 a file, use a private file with restricted permissions.
+
+## MinPOS capacity quota
+
+The quota commands reuse the configured endpoint and credentials. They use S3
+Signature V4 with signing region `us-east-1`.
+
+```shell
+s3cli put-bucket-quota demo-bucket 64 KB
+s3cli get-bucket-quota demo-bucket
+
+s3cli update-account-quota demo-account 1 GB
+s3cli get-account-quota demo-account
+
+s3cli update-user-quota demo-user 512 MB
+s3cli get-user-quota demo-user
+
+# Clear a quota
+s3cli update-user-quota demo-user 0
+```
+
+Settings accept a non-negative integer and one of `Byte`, `KB`, `MB`, `GB`,
+or `TB`. When the unit is omitted, the server uses `Byte`. The three updates
+also accept `set-bucket-quota`, `set-account-quota`, and `set-user-quota` as
+command aliases. Successful updates are silent. Queries print the server's
+XML for buckets and JSON for accounts or users. A failed request exits with
+a nonzero status and includes the service error code when available.
 
 ## Usage
 #### Bucket operations  
