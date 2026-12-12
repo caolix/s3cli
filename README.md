@@ -3,6 +3,38 @@
 s3cli is a command-line tool for AWS S3 compatible storage service.  
 It is based on [aws-sdk-go](https://github.com/aws/aws-sdk-go)
 
+## Configuration
+
+Commands read `s3cli.conf` from the current working directory when present.
+To use a different file, run `s3cli --config /path/to/s3cli.conf ls`.
+A missing default file is allowed. An unreadable or missing file explicitly
+selected with `--config` causes an error.
+
+Use one `key=value` entry per line. Blank lines and lines starting with `#`
+are ignored. Values do not need quotes. The S3 options already supported by
+s3cli follow the [rclone S3 configuration names](https://rclone.org/s3/).
+
+| Configuration key | Command-line equivalent |
+|---|---|
+| `endpoint` | `--endpoint` |
+| `region` | `--region` |
+| `profile` | `--profile` |
+| `access_key_id` | `--ak` |
+| `secret_access_key` | `--sk` |
+| `session_token` | `--tk` |
+| `force_path_style` | `--vhost-style` with the opposite boolean value |
+| `v2_auth` | `--v2sign` |
+
+Other s3cli options use the long flag name without `--`. The file contains
+a single configuration and does not use rclone remote sections.
+Use command-line flags for repeated `--header` and `--query` options and for
+options specific to a subcommand.
+
+Explicit flags override file values. The existing environment and AWS SDK
+fallbacks still apply when the corresponding settings are unset. Prefer an
+AWS profile or environment variables for credentials. If you store keys in
+a file, use a private file with restricted permissions.
+
 ## Usage
 #### Bucket operations  
 ```shell

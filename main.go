@@ -166,6 +166,7 @@ func newS3Client(sc *S3Cli) (*s3.S3, error) {
 
 func main() {
 	sc := S3Cli{}
+	configPath := defaultConfigPath
 	objectMetadata := []string{}
 	objectContentType := ""
 	objectContentData := ""
@@ -176,23 +177,30 @@ func main() {
 		Short: "s3cli",
 		Long: `Home:
 	github.com/shvc/s3cli
+Config:
+	Reads ./s3cli.conf when present. Use --config to select a different file.
+	Explicit flags take precedence over file values.
 EnvVar:
-	S3_ENDPOINT=http://host:port (only read if flag --endpoint is not set)
+	S3_ENDPOINT=http://host:port (used when no endpoint is configured)
 	AWS_PROFILE=profile          (only read if flag --profile is not set)
-	AWS_ACCESS_KEY_ID=ak         (only read if flag --ak and --profile not set)
+	AWS_ACCESS_KEY_ID=ak         (used when no access key is configured)
 	AWS_ACCESS_KEY=ak            (only read if AWS_ACCESS_KEY_ID is not set)
-	AWS_SECRET_ACCESS_KEY=sk     (only read if flag --sk and --profile not set)
+	AWS_SECRET_ACCESS_KEY=sk     (used when no secret key is configured)
 	AWS_SECRET_KEY=sk            (only read if AWS_SECRET_ACCESS_KEY is not set)
-	AWS_SESSION_TOKEN=token      (only read if --tk is not set)
+	AWS_SESSION_TOKEN=token      (used when no session token is configured)
 	`,
 		Version: version,
 		Hidden:  true,
-		PersistentPreRunE: func(*cobra.Command, []string) error {
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			if err := loadConfig(cmd.Root(), configPath); err != nil {
+				return err
+			}
 			var err error
 			sc.Client, err = newS3Client(&sc)
 			return err
 		},
 	}
+	rootCmd.PersistentFlags().StringVar(&configPath, configFlag, defaultConfigPath, "path to the s3cli configuration file")
 	rootCmd.PersistentFlags().IntVarP(&sc.debug, "debug", "", 0, "show SDK debug log")
 	rootCmd.PersistentFlags().StringVarP(&sc.output, "output", "o", outputSimple, "output format(verbose,simple,json,line)")
 	rootCmd.PersistentFlags().BoolVarP(&sc.presign, "presign", "", false, "presign Request and exit")
